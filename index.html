@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hello Kitty Christmas Dream</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink-main: #FF69B4;
+            --pink-light: #FFB6C1;
+            --bg-deep: #4a1c40; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-deep);
+            background: linear-gradient(135deg, #2b0f25 0%, #873663 50%, #ff8da1 100%);
+            background-size: 200% 200%;
+            animation: aurora 15s ease infinite alternate;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            position: relative;
+        }
+        @keyframes aurora { 0% {background-position: 0% 50%;} 100% {background-position: 100% 50%;} }
+
+        /* 新增：星光闪烁样式 */
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 2s infinite alternate;
+            z-index: 0;
+            pointer-events: none;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 1;
+            filter: blur(0.3px) contrast(1.1) drop-shadow(0 0 30px rgba(255, 105, 180, 0.2));
+        }
+
+        .ui-layer {
+            position: absolute; z-index: 10; width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex; flex-direction: column; justify-content: space-between;
+            padding: 40px 20px;
+        }
+
+        .header { text-align: center; opacity: 0; animation: fadeDown 1.5s ease-out forwards 0.5s; }
+        .header h1 {
+            font-family: 'Pacifico', cursive; font-size: 3rem;
+            background: linear-gradient(to right, #fff, #FF69B4, #fff);
+            -webkit-background-clip: text; color: transparent;
+            margin-bottom: 5px;
+            filter: drop-shadow(0 0 10px rgba(255,105,180,0.5));
+            position: relative;
+        }
+        /* 标题雪花装饰 */
+        .header h1::after {
+            content: "❄️";
+            position: absolute;
+            right: -30px;
+            top: -10px;
+            animation: float 3s infinite alternate;
+        }
+        .header h1::before {
+            content: "❄️";
+            position: absolute;
+            left: -30px;
+            bottom: -10px;
+            animation: float 3s infinite alternate 0.5s;
+        }
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-10px); }
+        }
+        .header p { font-size: 0.9rem; color: rgba(255,255,255,0.9); background: rgba(255, 105, 180, 0.3); padding: 5px 15px; border-radius: 20px; display: inline-block; box-shadow: 0 2px 10px rgba(255,105,180,0.3); }
+
+        .footer { text-align: center; pointer-events: auto; margin-bottom: 30px; }
+        .action-btn {
+            background: rgba(255, 255, 255, 0.2); border: 2px solid #fff; color: #fff;
+            padding: 12px 40px; font-weight: 700; border-radius: 50px; cursor: pointer;
+            backdrop-filter: blur(5px); transition: 0.3s;
+            box-shadow: 0 0 20px rgba(255, 182, 193, 0.5);
+        }
+        .action-btn:hover { 
+            background: linear-gradient(to right, #ff69b4, #ff8da1); 
+            transform: scale(1.05); 
+            box-shadow: 0 0 40px rgba(255, 105, 180, 0.8);
+            animation: shake 0.5s infinite alternate;
+        }
+        @keyframes shake {
+            0% { transform: scale(1.05) rotate(-1deg); }
+            100% { transform: scale(1.05) rotate(1deg); }
+        }
+
+        .music-control {
+            position: absolute; top: 30px; right: 30px; width: 40px; height: 40px;
+            border: 2px solid rgba(255,255,255,0.8); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; pointer-events: auto; opacity: 0.9;
+            background: rgba(255, 105, 180, 0.3);
+        }
+        .playing { animation: spin 4s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .overlay { position: fixed; inset: 0; background: rgba(87, 28, 62, 0.9); z-index: 100; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: 0.5s; backdrop-filter: blur(10px); }
+        .overlay.active { opacity: 1; visibility: visible; }
+        .card { background: linear-gradient(145deg, #fff, #fff0f5); width: 85%; max-width: 400px; padding: 40px 30px; border-radius: 20px; text-align: center; color: #333; transform: scale(0.9); transition: 0.5s; border: 4px solid #fff; box-shadow: 0 20px 50px rgba(100,0,50,0.4); }
+        .overlay.active .card { transform: scale(1); }
+        .card h2 { font-family: 'Pacifico'; color: var(--pink-main); margin-bottom: 20px; font-size: 2rem; }
+        .close-btn { 
+            margin-top: 30px; border: none; 
+            background: linear-gradient(to right, #ff69b4, #ff8da1); 
+            color: white; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .close-btn:hover { 
+            box-shadow: 0 0 15px var(--pink-main);
+            transform: scale(1.05);
+        }
+        
+        .photo-frame {
+            background: white;
+            padding: 10px 10px 40px 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            transform: rotate(-3deg);
+            margin: 0 auto 20px auto;
+            width: 80%;
+            max-width: 250px;
+            border-radius: 4px;
+            transition: transform 0.3s;
+            border: 3px dashed #ff69b4;
+            position: relative;
+        }
+        .photo-frame:hover {
+            transform: rotate(0deg) scale(1.05);
+            z-index: 10;
+        }
+        .photo-frame img {
+            width: 100%; height: auto; display: block; border: 1px solid #ffeef0;
+        }
+        .photo-date {
+            display: block; margin-top: 10px; font-family: 'Pacifico', cursive; color: #ff69b4; font-size: 1rem;
+        }
+        /* 相框蝴蝶结装饰 */
+        .photo-frame::before, .photo-frame::after {
+            content: "🎀";
+            font-size: 20px;
+            position: absolute;
+            z-index: 1;
+        }
+        .photo-frame::before {
+            top: -10px;
+            left: -10px;
+        }
+        .photo-frame::after {
+            bottom: 5px;
+            right: -10px;
+        }
+
+        /* 卡片文字动效 */
+        #msg {
+            line-height: 1.8;
+            margin: 10px 0;
+            color: #4a1c40;
+            background: linear-gradient(to right, #873663, #ff69b4, #873663);
+            -webkit-background-clip: text;
+            color: transparent;
+            animation: breath 3s infinite alternate;
+        }
+        @keyframes breath {
+            0% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.02); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" loop autoplay>
+        <source src="love.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="ui-layer">
+        <div class="header">
+            <h1>Merry Christmas</h1>
+            <p>Kitty's Magic Snow 🎀</p>
+        </div>
+        <div class="music-control" onclick="toggleMusic()">🎵</div>
+        <div class="footer">
+            <button class="action-btn" onclick="openCard()">Open</button>
+        </div>
+    </div>
+
+    <canvas id="world"></canvas>
+
+    <div class="overlay" id="cardOverlay">
+        <div class="card">
+            <h2>Dear You</h2>
+            
+            <div class="photo-frame">
+                <img src="love.png" alt="Our Photo">
+                <span class="photo-date">Forever & Always ❤️</span>
+            </div>
+        
+            <p id="msg">宝宝，我爱你，我想要和你长长久久的走下去</p>
+            <p id="msg">我要一直在你身边！</p>
+            <p id="msg">宝贝圣诞节快乐！天天开心✨</p>
+            <button class="close-btn" onclick="closeCard()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('world');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        let rotation = 0;
+        let targetRotation = 0;
+
+        const P_TYPE = {
+            TREE: 1, 
+            ORNAMENT: 2, 
+            STAR: 3, 
+            KITTY_ON_TREE: 4, 
+            BOW: 5,
+            SNOW_KITTY: 6
+        };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor(type) {
+                this.type = type;
+                this.init();
+            }
+
+            init() {
+                this.x = 0; this.y = 0; this.z = 0;
+                this.size = 1; this.opacity = 1;
+                this.drawAlpha = 0;
+
+                if (this.type === P_TYPE.SNOW_KITTY) {
+                    this.x = (Math.random() - 0.5) * width * 1.5; 
+                    this.y = -Math.random() * height;
+                    this.z = (Math.random() - 0.5) * width;
+                    this.vy = 1 + Math.random() * 1.5;
+                    this.ownRotation = Math.random() * Math.PI * 2;
+                    this.vRotation = (Math.random() - 0.5) * 0.02;
+                    this.size = 6 + Math.random() * 8;
+                    this.opacity = 0.3 + Math.random() * 0.5;
+                    return;
+                }
+
+                const treeHeight = height * 0.7;
+                const treeTopY = height * 0.15;
+                const maxRadius = Math.min(width, height) * 0.45;
+
+                const h = Math.random(); 
+                this.y = treeTopY + h * treeHeight;
+                const currentMaxRadius = h * maxRadius;
+                
+                const r = Math.sqrt(Math.random()) * currentMaxRadius; 
+                const angle = Math.random() * Math.PI * 2;
+
+                if (this.type === P_TYPE.TREE) {
+                    this.x = Math.cos(angle) * r;
+                    this.z = Math.sin(angle) * r;
+                    const hue = 130 + Math.random() * 30;
+                    const sat = 70 + Math.random() * 30;
+                    const lig = 30 + Math.random() * 20;
+                    this.color = `hsla(${hue}, ${sat}%, ${lig}%,`;
+                    this.size = 2 + Math.random() * 2;
+                    this.opacity = 0.9;
+                } 
+                else if (this.type === P_TYPE.KITTY_ON_TREE || this.type === P_TYPE.BOW || this.type === P_TYPE.ORNAMENT) {
+                    const surfaceR = (0.8 + Math.random() * 0.2) * currentMaxRadius;
+                    this.x = Math.cos(angle) * surfaceR;
+                    this.z = Math.sin(angle) * surfaceR;
+
+                    if (this.type === P_TYPE.KITTY_ON_TREE) { this.size = 8; } 
+                    else if (this.type === P_TYPE.BOW) { this.size = 6; } 
+                    else {
+                        this.color = Math.random()>0.5 ? 'hsla(340, 100%, 70%,' : 'hsla(0, 0%, 100%,';
+                        this.size = 3 + Math.random()*3;
+                    }
+                }
+                else if (this.type === P_TYPE.STAR) {
+                    this.y = treeTopY - 10; this.x = 0; this.z = 0;
+                    this.color = 'hsla(50, 100%, 80%,'; this.size = 15;
+                }
+            }
+
+            update() {
+                const focal = 800;
+                
+                if (this.type === P_TYPE.SNOW_KITTY) {
+                    this.y += this.vy;
+                    this.ownRotation += this.vRotation;
+                    
+                    if (this.y > height + 50) {
+                        this.y = -50;
+                        this.x = (Math.random() - 0.5) * width * 1.5;
+                    }
+
+                    const scale = focal / (focal + this.z);
+                    this.projX = width/2 + this.x * scale;
+                    this.projY = this.y * scale;
+                    this.projSize = this.size * scale;
+                    this.drawAlpha = this.opacity * scale;
+                    if (this.z > 200) this.drawAlpha *= 0.5;
+
+                } else {
+                    if (this.type === P_TYPE.TREE) {
+                        this.y += Math.sin(Date.now() * 0.002 + this.x) * 0.1;
+                    }
+                    const cos = Math.cos(rotation); const sin = Math.sin(rotation);
+                    const rx = this.x * cos - this.z * sin;
+                    const rz = this.x * sin + this.z * cos;
+                    
+                    this.rotatedZ = rz; 
+
+                    const scale = focal / (focal + rz + 200);
+                    this.projX = width/2 + rx * scale;
+                    this.projY = this.y * scale;
+                    this.projSize = this.size * scale;
+                    this.drawAlpha = this.opacity * scale;
+                    if (rz + 200 < 0) this.drawAlpha = 0;
+                }
+            }
+
+            draw() {
+    if (this.drawAlpha < 0.05) return;
+    ctx.save();
+    ctx.translate(this.projX, this.projY);
+
+    if (this.type === P_TYPE.KITTY_ON_TREE || this.type === P_TYPE.SNOW_KITTY) {
+        ctx.globalAlpha = this.drawAlpha;
+        
+        if (this.type === P_TYPE.SNOW_KITTY) {
+            ctx.rotate(this.ownRotation);
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = "rgba(255,255,255,0.6)";
+        }
+
+        // ===== 1. 绘制Kitty头部（更圆润的椭圆，贴近原版比例）=====
+        ctx.fillStyle = 'white';
+        ctx.beginPath(); 
+        ctx.ellipse(0, 0, this.projSize * 1.1, this.projSize * 0.9, 0, 0, Math.PI*2); 
+        ctx.fill();
+
+        // ===== 2. 绘制耳朵（更圆润的形状，不再尖尖的）=====
+        ctx.fillStyle = 'white';
+        // 左耳朵（圆润弧形）
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.8, -this.projSize*0.5); 
+        ctx.quadraticCurveTo(-this.projSize*1.0, -this.projSize*1.1, -this.projSize*0.5, -this.projSize*0.8); 
+        ctx.quadraticCurveTo(-this.projSize*0.6, -this.projSize*0.6, -this.projSize*0.8, -this.projSize*0.5); 
+        ctx.fill();
+        // 右耳朵（圆润弧形）
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.8, -this.projSize*0.5); 
+        ctx.quadraticCurveTo(this.projSize*1.0, -this.projSize*1.1, this.projSize*0.5, -this.projSize*0.8); 
+        ctx.quadraticCurveTo(this.projSize*0.6, -this.projSize*0.6, this.projSize*0.8, -this.projSize*0.5); 
+        ctx.fill();
+        // 耳朵内侧（粉色，增加层次感）
+        ctx.fillStyle = 'rgba(255, 182, 193, 0.9)';
+        // 左耳朵内侧
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.75, -this.projSize*0.6); 
+        ctx.quadraticCurveTo(-this.projSize*0.9, -this.projSize*1.0, -this.projSize*0.55, -this.projSize*0.8); 
+        ctx.quadraticCurveTo(-this.projSize*0.65, -this.projSize*0.7, -this.projSize*0.75, -this.projSize*0.6); 
+        ctx.fill();
+        // 右耳朵内侧
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.75, -this.projSize*0.6); 
+        ctx.quadraticCurveTo(this.projSize*0.9, -this.projSize*1.0, this.projSize*0.55, -this.projSize*0.8); 
+        ctx.quadraticCurveTo(this.projSize*0.65, -this.projSize*0.7, this.projSize*0.75, -this.projSize*0.6); 
+        ctx.fill();
+
+        // ===== 3. 绘制眼睛（原版Kitty的椭圆形眼睛，带高光）=====
+        ctx.fillStyle = 'black';
+        // 左眼
+        ctx.beginPath(); 
+        ctx.ellipse(-this.projSize*0.4, -this.projSize*0.2, this.projSize*0.15, this.projSize*0.2, 0, 0, Math.PI*2); 
+        ctx.fill();
+        // 右眼
+        ctx.beginPath(); 
+        ctx.ellipse(this.projSize*0.4, -this.projSize*0.2, this.projSize*0.15, this.projSize*0.2, 0, 0, Math.PI*2); 
+        ctx.fill();
+        // 眼睛高光（增加精致感）
+        ctx.fillStyle = 'white';
+        ctx.beginPath(); 
+        ctx.ellipse(-this.projSize*0.35, -this.projSize*0.25, this.projSize*0.05, this.projSize*0.07, 0, 0, Math.PI*2); 
+        ctx.fill();
+        ctx.beginPath(); 
+        ctx.ellipse(this.projSize*0.45, -this.projSize*0.25, this.projSize*0.05, this.projSize*0.07, 0, 0, Math.PI*2); 
+        ctx.fill();
+
+        // ===== 4. 绘制胡须（原版6根胡须，对称分布）=====
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = this.projSize * 0.03;
+        // 左侧3根
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.5, 0); 
+        ctx.lineTo(-this.projSize*1.0, -this.projSize*0.1); 
+        ctx.stroke();
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.5, this.projSize*0.1); 
+        ctx.lineTo(-this.projSize*1.0, this.projSize*0.1); 
+        ctx.stroke();
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.5, this.projSize*0.2); 
+        ctx.lineTo(-this.projSize*1.0, this.projSize*0.3); 
+        ctx.stroke();
+        // 右侧3根
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.5, 0); 
+        ctx.lineTo(this.projSize*1.0, -this.projSize*0.1); 
+        ctx.stroke();
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.5, this.projSize*0.1); 
+        ctx.lineTo(this.projSize*1.0, this.projSize*0.1); 
+        ctx.stroke();
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.5, this.projSize*0.2); 
+        ctx.lineTo(this.projSize*1.0, this.projSize*0.3); 
+        ctx.stroke();
+
+        // ===== 5. 绘制鼻子（黑色小圆点，替换原来的三角形）=====
+        ctx.fillStyle = 'black';
+        ctx.beginPath(); 
+        ctx.arc(0, 0, this.projSize*0.1, 0, Math.PI*2); 
+        ctx.fill();
+
+        // ===== 6. 绘制腮红（淡粉色圆形，更自然）=====
+        ctx.fillStyle = 'rgba(255, 182, 193, 0.7)';
+        ctx.beginPath(); 
+        ctx.arc(-this.projSize*0.7, this.projSize*0.1, this.projSize*0.25, 0, Math.PI*2); 
+        ctx.fill();
+        ctx.beginPath(); 
+        ctx.arc(this.projSize*0.7, this.projSize*0.1, this.projSize*0.25, 0, Math.PI*2); 
+        ctx.fill();
+
+        // ===== 7. 绘制蝴蝶结（右侧耳朵下方，原版标志性蝴蝶结）=====
+        ctx.fillStyle = '#ff69b4'; // 粉色蝴蝶结
+        // 蝴蝶结左侧
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.6, -this.projSize*0.6); 
+        ctx.lineTo(this.projSize*0.4, -this.projSize*0.8); 
+        ctx.lineTo(this.projSize*0.4, -this.projSize*0.4); 
+        ctx.fill();
+        // 蝴蝶结右侧
+        ctx.beginPath(); 
+        ctx.moveTo(this.projSize*0.8, -this.projSize*0.6); 
+        ctx.lineTo(this.projSize*1.0, -this.projSize*0.8); 
+        ctx.lineTo(this.projSize*1.0, -this.projSize*0.4); 
+        ctx.fill();
+        // 蝴蝶结中心
+        ctx.beginPath(); 
+        ctx.arc(this.projSize*0.7, -this.projSize*0.6, this.projSize*0.08, 0, Math.PI*2); 
+        ctx.fill();
+
+        // ===== 8. 圣诞小帽子（调整比例，更贴合头部）=====
+        ctx.fillStyle = '#ff0000';
+        ctx.beginPath(); 
+        ctx.moveTo(-this.projSize*0.5, -this.projSize*1.0); 
+        ctx.lineTo(0, -this.projSize*1.4); 
+        ctx.lineTo(this.projSize*0.5, -this.projSize*1.0); 
+        ctx.fill();
+        // 帽子白毛边
+        ctx.fillStyle = 'white';
+        ctx.beginPath(); 
+        ctx.arc(0, -this.projSize*1.0, this.projSize*0.5, 0, Math.PI); 
+        ctx.fill();
+        // 帽子顶端毛球
+        ctx.beginPath(); 
+        ctx.arc(0, -this.projSize*1.4, this.projSize*0.15, 0, Math.PI*2); 
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+    } 
+    else if (this.type === P_TYPE.BOW) {
+        ctx.globalAlpha = this.drawAlpha; 
+        ctx.rotate(rotation); 
+        ctx.fillStyle = '#ff69b4'; // 粉色蝴蝶结更贴合Kitty风格
+        const s = this.projSize;
+        // 优化蝴蝶结形状，更精致
+        ctx.beginPath(); 
+        ctx.moveTo(0,0); 
+        ctx.lineTo(-s, -s*0.8); 
+        ctx.lineTo(-s*0.5, -s*0.3); 
+        ctx.lineTo(-s, s*0.3); 
+        ctx.lineTo(-s, s*0.8); 
+        ctx.fill();
+        ctx.beginPath(); 
+        ctx.moveTo(0,0); 
+        ctx.lineTo(s, -s*0.8); 
+        ctx.lineTo(s*0.5, -s*0.3); 
+        ctx.lineTo(s, s*0.3); 
+        ctx.lineTo(s, s*0.8); 
+        ctx.fill();
+        ctx.beginPath(); 
+        ctx.arc(0,0, s*0.25, 0, Math.PI*2); 
+        ctx.fill();
+    }
+    else if (this.type === P_TYPE.TREE) {
+        ctx.fillStyle = this.color + this.drawAlpha + ')'; 
+        ctx.beginPath(); 
+        ctx.arc(0, 0, this.projSize, 0, Math.PI*2); 
+        ctx.fill();
+    }
+    else if (this.type === P_TYPE.ORNAMENT) {
+        ctx.fillStyle = this.color + this.drawAlpha + ')'; 
+        ctx.beginPath(); 
+        ctx.arc(0, 0, this.projSize, 0, Math.PI*2); 
+        ctx.fill();
+        // 装饰球高光优化，更真实
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; 
+        ctx.beginPath(); 
+        ctx.ellipse(-this.projSize*0.3, -this.projSize*0.3, this.projSize*0.2, this.projSize*0.3, 0, 0, Math.PI*2); 
+        ctx.fill();
+    }
+    else if (this.type === P_TYPE.STAR) {
+        // 把圆形星星改成五角星，更精致
+        ctx.fillStyle = this.color + this.drawAlpha + ')'; 
+        ctx.shadowBlur = 20; 
+        ctx.shadowColor = 'gold';
+        // 绘制五角星
+        ctx.beginPath();
+        for(let i=0; i<5; i++){
+            ctx.lineTo(Math.cos((18+i*72)/180*Math.PI)*this.projSize, 
+                       -Math.sin((18+i*72)/180*Math.PI)*this.projSize);
+            ctx.lineTo(Math.cos((54+i*72)/180*Math.PI)*this.projSize*0.5, 
+                       -Math.sin((54+i*72)/180*Math.PI)*this.projSize*0.5);
+        }
+        ctx.closePath();
+        ctx.fill(); 
+        ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+}
+        }
+
+        // 动态生成背景星光
+        function createStars() {
+            const starCount = window.innerWidth < 600 ? 80 : 150;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = `${Math.random() * 100}vw`;
+                star.style.top = `${Math.random() * 100}vh`;
+                star.style.width = `${Math.random() * 3 + 1}px`;
+                star.style.height = star.style.width;
+                star.style.animationDelay = `${Math.random() * 2}s`;
+                star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                document.body.appendChild(star);
+            }
+        }
+
+        function init() {
+            particles = [];
+            const isMobile = window.innerWidth < 600;
+            
+            const counts = {
+                TREE: isMobile ? 2500 : 4000,
+                ORNAMENT: isMobile ? 100 : 200,
+                KITTY_ON_TREE: isMobile ? 30 : 50,
+                BOW: isMobile ? 40 : 80,
+                STAR: 30,
+                SNOW_KITTY: isMobile ? 80 : 150 
+            };
+
+            for(let key in counts) {
+                for(let i=0; i<counts[key]; i++) {
+                    particles.push(new Particle(P_TYPE[key]));
+                }
+            }
+            
+            const music = document.getElementById('bgm');
+            const ctrl = document.querySelector('.music-control');
+            music.play().then(() => {
+                ctrl.classList.add('playing');
+            }).catch(() => {
+                console.log("Auto-play blocked, waiting for click.");
+            });
+
+            // 生成背景星光
+            createStars();
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(43, 15, 37, 0.3)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            rotation += (targetRotation - rotation) * 0.05;
+            targetRotation += 0.003;
+
+            particles.forEach(p => p.update());
+
+            particles.sort((a, b) => {
+                const zA = a.type === P_TYPE.SNOW_KITTY ? a.z : (a.rotatedZ + 200);
+                const zB = b.type === P_TYPE.SNOW_KITTY ? b.z : (b.rotatedZ + 200);
+                return zB - zA;
+            });
+
+            particles.forEach(p => p.draw());
+
+            requestAnimationFrame(animate);
+        }
+
+        document.addEventListener('mousemove', e => { targetRotation = (e.clientX / width - 0.5) * 2; });
+        document.addEventListener('touchmove', e => { targetRotation = (e.touches[0].clientX / width - 0.5) * 2; });
+        
+        function openCard() { 
+            document.getElementById('cardOverlay').classList.add('active'); 
+            const music = document.getElementById('bgm');
+            if(music.paused) toggleMusic();
+        }
+        function closeCard() { document.getElementById('cardOverlay').classList.remove('active'); }
+        
+        const music = document.getElementById('bgm');
+        const ctrl = document.querySelector('.music-control');
+        function toggleMusic() {
+            if(music.paused) { music.play(); ctrl.classList.add('playing'); }
+            else { music.pause(); ctrl.classList.remove('playing'); }
+        }
+        document.body.addEventListener('click', () => { if(music.paused) toggleMusic(); }, {once:true});
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
